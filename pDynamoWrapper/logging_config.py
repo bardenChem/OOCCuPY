@@ -1,189 +1,62 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-
-"""
-Logging configuration module for OOCCuPY pDynamoWrapper library.
-Provides centralized logging with support for:
-- Console output
-- File logging
-- Separate DEBUG file for verbose messages
-- Verbosity levels (CRITICAL, ERROR, WARNING, INFO, DEBUG)
-"""
-
+"""Operational logging compatibility for historical pDynamo callers."""
+from functools import wraps
 import logging
-import os
-import sys
 from pathlib import Path
+
+from core.logging import LogManager
+
+
+class _ProjectLogger(logging.LoggerAdapter):
+    """Close file handlers after each legacy message.
+
+    New workflows can retain one LogManager context for the whole operation.
+    """
+    def __init__(self, name, directory, debug, level):
+        self.directory = directory
+        self.debug_file = debug
+        self.console_level = level
+        super().__init__(logging.getLogger(name), {})
+
+    def isEnabledFor(self, level):
+        return level >= (logging.DEBUG if self.debug_file else min(logging.INFO, self.console_level))
+
+    def log(self, level, msg, *args, **kwargs):
+        if self.isEnabledFor(level):
+            with LogManager(self.directory, debug=self.debug_file, console_level=self.console_level,
+                            component=self.logger.name, backend="pDynamo",
+                            project=str(self.directory)) as scoped:
+                scoped.log(level, msg, *args, **kwargs)
 
 
 class DebugLogger:
-    """
-    Centralized logging system for OOCCuPY with console and file output.
-    """
-    
-    _instance = None
-    _loggers = {}
-    
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super(DebugLogger, cls).__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
-    
-    def __init__(self) -> None:
-        if self._initialized:
-            return
-        self._initialized = True
-        
-        self.debug_file_path = None
-        self.enable_debug_file = False
-        self.verbosity_level = logging.INFO
-        
+    """Legacy factory retained for callers using the old import."""
+
     @classmethod
     def get_logger(cls, name, output_dir=None, enable_debug_file=False, verbosity="INFO"):
-        """
-        Get or create a logger for a specific module/class.
-        
-        Parameters:
-        -----------
-        name : str
-            Logger name (typically __name__ or class name)
-        output_dir : str, optional
-            Directory to write log files to
-        enable_debug_file : bool
-            If True, creates a separate DEBUG file with verbose messages
-        verbosity : str
-            Log level: "CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"
-        
-        Returns:
-        --------
-        logging.Logger
-            Configured logger instance
-        """
-        
-        instance = cls()
-        
-        if name in cls._loggers:
-            return cls._loggers[name]
-        
-        # Convert verbosity string to logging level
-        level_map = {
-            "CRITICAL": logging.CRITICAL,
-            "ERROR": logging.ERROR,
-            "WARNING": logging.WARNING,
-            "INFO": logging.INFO,
-            "DEBUG": logging.DEBUG,
-        }
-        log_level = level_map.get(verbosity.upper(), logging.INFO)
-        instance.verbosity_level = log_level
-        
-        # Create logger
-        logger = logging.getLogger(name)
-        logger.setLevel(log_level)
-        logger.propagate = False
-        
-        # Clear existing handlers
-        logger.handlers.clear()
-        
-        # Console handler (always enabled)
-        console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setLevel(log_level)
-        console_formatter = logging.Formatter(
-            '[%(name)s] [%(levelname)s] %(message)s'
-        )
-        console_handler.setFormatter(console_formatter)
-        logger.addHandler(console_handler)
-        
-        # File handlers (if output_dir is specified)
-        if output_dir:
-            os.makedirs(output_dir, exist_ok=True)
-            
-            # Main log file
-            log_file = os.path.join(output_dir, f"{name}.log")
-            file_handler = logging.FileHandler(log_file, mode='w')
-            file_handler.setLevel(log_level)
-            file_formatter = logging.Formatter(
-                '%(asctime)s [%(name)s] [%(levelname)s] %(message)s',
-                datefmt='%Y-%m-%d %H:%M:%S'
-            )
-            file_handler.setFormatter(file_formatter)
-            logger.addHandler(file_handler)
-            
-            # Debug file (if enabled) - captures DEBUG and above
-            if enable_debug_file:
-                debug_file = os.path.join(output_dir, f"{name}_DEBUG.log")
-                debug_handler = logging.FileHandler(debug_file, mode='w')
-                debug_handler.setLevel(logging.DEBUG)
-                debug_formatter = logging.Formatter(
-                    '%(asctime)s [%(name)s] [%(levelname)s] [%(funcName)s:%(lineno)d] %(message)s',
-                    datefmt='%Y-%m-%d %H:%M:%S'
-                )
-                debug_handler.setFormatter(debug_formatter)
-                logger.addHandler(debug_handler)
-                instance.debug_file_path = debug_file
-                instance.enable_debug_file = True
-        
-        cls._loggers[name] = logger
-        return logger
+        if output_dir is None:
+            return logging.getLogger(name)
+        level = getattr(logging, verbosity.upper(), logging.INFO)
+        return _ProjectLogger(name, Path(output_dir).resolve(), enable_debug_file, level)
 
 
 def get_logger(module_name, output_dir=None, enable_debug_file=False, verbosity="INFO"):
-    """
-    Convenience function to get a logger.
-    
-    Usage:
-    ------
-    logger = get_logger(__name__, output_dir="/path/to/logs", enable_debug_file=True)
-    logger.info("Starting process")
-    logger.debug("Detailed debug information")
-    """
-    return DebugLogger.get_logger(
-        module_name,
-        output_dir=output_dir,
-        enable_debug_file=enable_debug_file,
-        verbosity=verbosity
-    )
+    return DebugLogger.get_logger(module_name, output_dir, enable_debug_file, verbosity)
 
 
 class FunctionLogger:
-    """
-    Decorator to automatically log function entry and exit with parameters and return values.
-    
-    Usage:
-    ------
-    @FunctionLogger.log_function
-    def my_function(param1, param2):
-        return result
-    """
-    
     @staticmethod
     def log_function(func):
-        """
-        Decorator that logs function entry/exit.
-        """
+        logger = logging.getLogger(func.__module__)
+
+        @wraps(func)
         def wrapper(*args, **kwargs):
-            logger = get_logger(func.__module__)
-            
-            # Log entry
-            args_repr = [repr(a) for a in args]
-            kwargs_repr = [f"{k}={v!r}" for k, v in kwargs.items()]
-            signature = ", ".join(args_repr + kwargs_repr)
-            logger.debug(f"ENTERING: {func.__name__}({signature})")
-            
-            try:
-                result = func(*args, **kwargs)
-                logger.debug(f"EXITING: {func.__name__} (returned successfully)")
-                return result
-            except Exception as e:
-                logger.error(f"EXCEPTION in {func.__name__}: {type(e).__name__}: {str(e)}")
-                raise
-        
+            logger.debug("Entering %s", func.__qualname__)
+            result = func(*args, **kwargs)
+            logger.debug("Leaving %s", func.__qualname__)
+            return result
+
         return wrapper
 
-
-# =============================================================================
-#  Quick logging templates for common tasks
-# =============================================================================
 
 def log_step_start(logger, step_name, **context):
     """
