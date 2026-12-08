@@ -1,0 +1,6 @@
+# Prepare a neutral closed-shell cyclohexane system
+#INPUT_TYPE geometry @OOCCUPY_ROOT@/data/cyclohexane_single_frame.xyz
+#CHARGE 0
+#UNPAIRED_ELECTRONS 0
+#THREADS 1
+#EXECUTABLE xtb
