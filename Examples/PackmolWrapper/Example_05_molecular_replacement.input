@@ -1,0 +1,4 @@
+# Replace the water in chain A, residue 8, with the cavity at serial 28
+#INPUT_TYPE geometry source_with_water.pdb
+#SEED 271832
+#REPLACE co2.pdb 1 2 1 serial 28 residue A 8 "" HOH shell serial 10 4 8

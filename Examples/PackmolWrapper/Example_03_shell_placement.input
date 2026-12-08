@@ -1,0 +1,4 @@
+# Restrict CO2 atom ordinal 2 to a shell around source PDB serial 10
+#INPUT_TYPE geometry solute.pdb
+#SEED 271830
+#SHELL co2.pdb 2 2 4 8 atom serial 10

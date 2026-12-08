@@ -1,0 +1,4 @@
+# Target one molecule along Zn to N and place another in the background shell
+#INPUT_TYPE geometry solute.pdb
+#SEED 271831
+#DIRECTED co2.pdb 2 2 6 1 serial 10 atom serial 15 4 8

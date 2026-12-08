@@ -1,0 +1,5 @@
+# Explicit composition of two species in a finite sphere
+#INPUT_TYPE geometry solute.pdb
+#SEED 271829
+#DROPLET water.pdb number 6 8
+#DROPLET co2.pdb number 3 8
