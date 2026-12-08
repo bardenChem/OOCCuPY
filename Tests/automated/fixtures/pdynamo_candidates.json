@@ -1,0 +1,251 @@
+{
+  "REG-02": {
+    "configuration": {
+      "Input_Type": "geometry",
+      "crd_file": "cyclohexane_single_frame.xyz",
+      "set_energy_model": "QM",
+      "method_class": "SMO",
+      "Hamiltonian": "am1",
+      "QCcharge": 0,
+      "multiplicity": 1,
+      "converger": "standard",
+      "scf_energy_tolerance": 0.0003,
+      "scf_density_tolerance": 1e-08,
+      "max_scf_iterations": 1000
+    },
+    "input_sha256": {
+      "cyclohexane_single_frame.xyz": "76041f357555c9c9fc33a00f1669527d21274dfefbc3f2872516c8d7ec269282"
+    },
+    "absolute_tolerance_kj_mol": 0.0001,
+    "reference_status": "pending_approval",
+    "backend": "pDynamo3 bardenChem fork",
+    "backend_commit": "7c872c9fa1298e9d0981888f5c3d9f08c0276ad1",
+    "python": "3.11.2",
+    "platform": "Debian Linux x86_64",
+    "numerical_environment": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    },
+    "energy_kj_mol": -155.36247435351834,
+    "hamiltonian": "am1",
+    "direct_energy_kj_mol": -155.36247435212135,
+    "hamiltonian_checks": {
+      "am1dphot": {
+        "energy_kj_mol": 2.405783044989221,
+        "hamiltonian": "am1dphot"
+      },
+      "pddgpm3": {
+        "energy_kj_mol": -111.0032048926223,
+        "hamiltonian": "pddgpm3"
+      },
+      "pm3": {
+        "energy_kj_mol": -125.22881227714242,
+        "hamiltonian": "pm3"
+      },
+      "rm1": {
+        "energy_kj_mol": -123.44701890950091,
+        "hamiltonian": "rm1"
+      },
+      "pm6": {
+        "energy_kj_mol": -112.68239851557883,
+        "hamiltonian": "pm6"
+      }
+    }
+  },
+  "REG-03": {
+    "configuration": {
+      "Input_Type": "amber",
+      "nbModel": "NBModelCutOff.WithDefaults"
+    },
+    "input_sha256": {
+      "7tim.top": "f39283d4c38d7268074ec1d21de8f6a63bfc24ef8ba8734d65ce612b89306d5e",
+      "7tim.crd": "f5d95b9fd97219cb2b149d2f6348c89fdffca60db2dfb51585205d8e36645439"
+    },
+    "reference_status": "pending_approval",
+    "absolute_tolerance_kj_mol": null,
+    "backend": "pDynamo3 bardenChem fork",
+    "backend_commit": "7c872c9fa1298e9d0981888f5c3d9f08c0276ad1",
+    "python": "3.11.2",
+    "platform": "Debian Linux x86_64",
+    "numerical_environment": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    },
+    "count": 26110,
+    "residues": 7687,
+    "energy_kj_mol": -247891.77310627876
+  },
+  "REG-04": {
+    "reference_status": "pending_approval",
+    "backend": "pDynamo3 bardenChem fork",
+    "backend_commit": "7c872c9fa1298e9d0981888f5c3d9f08c0276ad1",
+    "python": "3.11.2",
+    "platform": "Debian Linux x86_64",
+    "numerical_environment": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    },
+    "configuration": {
+      "center": "*:LIG.248:C02",
+      "radius_A": 25.0,
+      "region": "*:LIG.248:*",
+      "charge": null,
+      "multiplicity": null
+    },
+    "center_indexes": [
+      3778
+    ],
+    "pruned_count": 6191,
+    "qm_count": 15,
+    "qm_paths": [
+      ":LIG.248:C02",
+      ":LIG.248:H02",
+      ":LIG.248:H03",
+      ":LIG.248:P01",
+      ":LIG.248:O01",
+      ":LIG.248:O04",
+      ":LIG.248:O02",
+      ":LIG.248:C03",
+      ":LIG.248:O03",
+      ":LIG.248:C04",
+      ":LIG.248:O05",
+      ":LIG.248:O06",
+      ":LIG.248:H01",
+      ":LIG.248:H07",
+      ":LIG.248:H08"
+    ]
+  },
+  "REG-05": {
+    "reference_status": "pending_approval",
+    "backend": "pDynamo3 bardenChem fork",
+    "backend_commit": "7c872c9fa1298e9d0981888f5c3d9f08c0276ad1",
+    "python": "3.11.2",
+    "platform": "Debian Linux x86_64",
+    "numerical_environment": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    },
+    "configuration": {
+      "Input_Type": "geometry",
+      "crd_file": "cyclohexane_single_frame.xyz",
+      "set_energy_model": "QM",
+      "method_class": "SMO",
+      "Hamiltonian": "am1",
+      "QCcharge": 0,
+      "multiplicity": 1,
+      "converger": "standard",
+      "scf_energy_tolerance": 0.0003,
+      "scf_density_tolerance": 1e-08,
+      "max_scf_iterations": 1000,
+      "optimizer": "ConjugateGradient",
+      "maximum_iterations": 5,
+      "rms_gradient_tolerance_kj_mol_A": 0.1
+    },
+    "input_sha256": {
+      "cyclohexane_single_frame.xyz": "76041f357555c9c9fc33a00f1669527d21274dfefbc3f2872516c8d7ec269282"
+    },
+    "initial_energy_kj_mol": -155.36247435351834,
+    "absolute_tolerance_kj_mol": 0.0001,
+    "absolute_coordinate_tolerance_A": 1e-05,
+    "outcome": {
+      "Converged": false,
+      "Function Calls": 11,
+      "RMS Gradient": 2.519735403312957,
+      "Function Value": -161.21408030606108,
+      "Iterations": 5
+    },
+    "final_energy_kj_mol": -161.21408030687599,
+    "coordinates_A": [
+      [
+        -3.270925607574028,
+        0.9584650896366556,
+        0.25321801075606754
+      ],
+      [
+        -2.8988643421418216,
+        -0.4581366286739577,
+        -0.1392390137088004
+      ],
+      [
+        -2.282990251370188,
+        1.9525378718957198,
+        -0.3262300575630214
+      ],
+      [
+        -3.274298551748232,
+        1.0465298999521095,
+        1.3706232256645139
+      ],
+      [
+        -4.30363008400162,
+        1.1938019177761956,
+        -0.1112136148741419
+      ],
+      [
+        -1.484690136369989,
+        -0.7857355934044004,
+        0.29839144160156617
+      ],
+      [
+        -2.9794060864754384,
+        -0.5690225477712287,
+        -1.2515080201295588
+      ],
+      [
+        -3.616078777889494,
+        -1.1806844286627358,
+        0.32875927176046654
+      ],
+      [
+        -0.872054876651223,
+        1.6269507875466875,
+        0.12481911240776454
+      ],
+      [
+        -2.5551257320781575,
+        2.9904616559308637,
+        -0.0045999795663747645
+      ],
+      [
+        -2.3328010912328376,
+        1.9171283971025666,
+        -1.4455740392314662
+      ],
+      [
+        -0.49737393198111407,
+        0.21260367773300187,
+        -0.27408493503545567
+      ],
+      [
+        -1.4272606488666362,
+        -0.7654328136759954,
+        1.4174268534569505
+      ],
+      [
+        -1.2149243435729513,
+        -1.8196681463798219,
+        -0.0386501301356043
+      ],
+      [
+        -0.8051830374899339,
+        1.7293441722711356,
+        1.2391232423474952
+      ],
+      [
+        -0.15045235995697243,
+        2.353700158429323,
+        -0.32913923267416695
+      ],
+      [
+        -0.49145590220533486,
+        0.13120015390065418,
+        -1.3919703901752727
+      ],
+      [
+        0.5348957616059709,
+        -0.023473623606772763,
+        0.09116825509903863
+      ]
+    ]
+  }
+}
