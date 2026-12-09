@@ -20,7 +20,7 @@ class ValidationResult:
     atom_count: int
     molecules: tuple[int, ...]
     maximum_fixed_displacement_A: float
-    minimum_inter_molecule_distance_A: float | None
+    minimum_neighbor_distance_A: float | None
     maximum_constraint_violation_A: float
     distance_tolerance_A: float
 
@@ -36,6 +36,8 @@ class PackingValidation:
             geometry = Geometry.Read(output)
         except ParsingError as exc:
             raise ScientificValidationError(f"Invalid Packmol structure: {exc}") from exc
+        if geometry.format != self.plan.settings.filetype:
+            raise ScientificValidationError("Output format differs from the packing plan")
         count = sum(len(item.template.geometry.atoms) * item.number for item in self.plan.species)
         if len(geometry.atoms) != count:
             raise ScientificValidationError(f"Expected {count} atoms, found {len(geometry.atoms)}")

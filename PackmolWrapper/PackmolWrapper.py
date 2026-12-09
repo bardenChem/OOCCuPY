@@ -61,10 +61,12 @@ class Wrapper:
         self.system.Set_System(parameters)
 
     def Set_Parameters(self, parameters: dict) -> None:
-        self.settings = Settings.From_Parameters({**asdict(self.settings), **parameters,
-                                                  **({"output": None}
-                                                     if "filetype" in parameters and "output" not in parameters
-                                                     else {})})
+        if not isinstance(parameters, dict):
+            raise ConfigurationError("Provide a settings dictionary")
+        merged = {**asdict(self.settings), **parameters}
+        if parameters.get("filetype", self.settings.filetype) != self.settings.filetype and "output" not in parameters:
+            merged["output"] = None
+        self.settings = Settings.From_Parameters(merged)
 
     def Add_Molecule(self, parameters: dict) -> None:
         self.system.Add_Molecule(parameters)
@@ -156,8 +158,18 @@ class Wrapper:
                 names.update(("logs/packmol.out", "logs/packmol.err", f"results/{plan.settings.output}"))
             if set(manifest["artifacts"]) != names:
                 raise ScientificValidationError("Packing attempt artifact list is incomplete")
+            expected = {
+                "input/packmol.inp": digest(plan.Render(self._seed(replica)).encode("utf-8")).hexdigest(),
+                **{plan.Template_Name(i): species.template.digest
+                   for i, species in enumerate(plan.species, 1)},
+            }
+            if self.system.original is not None:
+                expected[f"input/source_original.{self.system.original.geometry.format}"] = self.system.original.digest
+            if self._input_content is not None:
+                expected["input/original.input"] = digest(self._input_content).hexdigest()
             for name in names:
-                if sha256(directory / name) != manifest["artifacts"][name]:
+                saved = manifest["artifacts"][name]
+                if sha256(directory / name) != saved or expected.get(name, saved) != saved:
                     raise ScientificValidationError(f"Packing attempt artifact changed: {name}")
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise ScientificValidationError(f"Packing attempt has invalid provenance: {path}") from exc
@@ -177,8 +189,9 @@ class Wrapper:
             LOGGER.info("Reusing verified Packmol attempt %s", directory)
             result = PackingResult(prepared, validation, path, None)
         else:
-            prepared = self._prepared.pop(replica, None) or self.Write_Input(replica)
-            self._prepared.pop(replica, None)
+            if replica not in self._prepared:
+                self.Write_Input(replica)
+            prepared = self._prepared.pop(replica)
             result = self._execute(prepared, replica, plan)
         self._results[replica] = result
         return result

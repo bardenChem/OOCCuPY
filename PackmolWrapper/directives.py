@@ -1,4 +1,5 @@
 """OOCCuPY packing directives routed through the public wrapper API."""
+from pathlib import Path
 from core.exceptions import ConfigurationError
 from core.input import directives
 from core.paths import executable_setting, input_path
@@ -104,6 +105,10 @@ def load(cls, filename, project_folder, **kwargs):
                 params = {"template": input_path(filename, path.parent), "number": int(count),
                           "atom": int(atom), "target_radius": float(radius),
                           "cavity_atom": _selector(cavity_kind, cavity)}
+                if "center" in remove:
+                    marker = remove.index("center")
+                    params["center"] = remove[marker + 1:]
+                    remove = remove[:marker]
                 if "shell" in remove:
                     marker = remove.index("shell")
                     kind, index, inner, outer = remove[marker + 1:]
@@ -119,7 +124,7 @@ def load(cls, filename, project_folder, **kwargs):
                 raise ConfigurationError(f"Unknown directive #{keyword}")
         except (TypeError, ValueError, ConfigurationError) as exc:
             raise ConfigurationError(f"{path}:{number}: {exc}") from exc
-    wrapper = cls(project_folder or project or path.with_suffix("").with_name(path.stem + "_packing"), **kwargs)
+    wrapper = cls(project_folder or project or Path.cwd() / (path.stem + "_packing"), **kwargs)
     wrapper._input_content = content
     wrapper._input_source = path
     wrapper.Set_Parameters(settings)

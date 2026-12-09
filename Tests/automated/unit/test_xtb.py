@@ -66,3 +66,15 @@ def test_executable_version_and_failures(tmp_path, fake_executable):
     wrapper.Set_Parameters({"executable": "xTB-missing-for-ooccupy-test"})
     with pytest.raises(BackendUnavailableError):
         wrapper.Discover()
+
+
+@pytest.mark.requires_xtb
+def test_real_version_probe(tmp_path):
+    import shutil
+
+    executable = shutil.which("xtb")
+    if executable is None:
+        pytest.skip("xTB executable is unavailable")
+    wrapper = Wrapper(tmp_path)
+    wrapper.Set_Parameters({"executable": executable})
+    assert wrapper.Probe_Version()[0].isdigit()

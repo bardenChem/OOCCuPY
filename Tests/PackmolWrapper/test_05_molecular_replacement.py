@@ -1,4 +1,4 @@
-from demo import run
+from Tests.PackmolWrapper.demo import run
 
 
 if __name__ == "__main__":

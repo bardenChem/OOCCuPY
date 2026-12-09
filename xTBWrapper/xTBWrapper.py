@@ -86,7 +86,7 @@ class Wrapper:
                 raise UnsupportedOperationError(f"{path}:{number}: {exc}") from exc
             except (ConfigurationError, ValueError) as exc:
                 raise ConfigurationError(f"{path}:{number}: {exc}") from exc
-        wrapper = cls(project_folder or project or path.with_name(path.stem + "_xtb"), **kwargs)
+        wrapper = cls(project_folder or project or Path.cwd() / (path.stem + "_xtb"), **kwargs)
         wrapper._original_input = content
         wrapper.Set_System(system)
         wrapper.Set_Parameters(settings)
