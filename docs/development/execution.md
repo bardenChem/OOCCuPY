@@ -13,7 +13,9 @@ result = runner.Run(
 )
 ```
 
-`LogManager` configura handlers de console, `ooccupy.log` e, quando solicitado, `debug.log`. Um contexto inclui backend, projeto e tarefa ou réplica. DEBUG é gravado independentemente do nível do console. Os handlers são fechados ao sair do contexto. Imports e uso da API preservam a configuração de logging e os streams do processo pai. Os wrappers usam logging por módulo ou contexto.
+O `LogManager` roteia registros dos módulos do projeto para o contexto ativo, que identifica backend, projeto e tarefa ou réplica. Contextos aninhados e execuções em threads separadas encaminham para seus próprios destinos. O encaminhamento usa os namespaces do OOCCuPY. A configuração do logger raiz e os streams do processo permanecem sob controle da aplicação hospedeira. Os níveis dos namespaces são restaurados ao fechar o último contexto, e handlers de arquivo e console são fechados com a tentativa.
+
+O log operacional recebe INFO ou mais. `--debug-log` grava DEBUG em arquivo separado e se propaga às tentativas de Packmol e xTB iniciadas pela CLI para o mesmo projeto. `-v` mostra DEBUG no console. Os logs nativos do executável permanecem separados.
 
 A CLI retirou o `Tee` e mantém a opção `-o` para o arquivo operacional. Os scripts filhos têm stdout e stderr nativos separados. O pDynamo mantém o formato dos próprios logs, a saída nativa no console e seus arquivos de cálculos. `pDynamoWrapper.logging_config` conserva os nomes públicos legados e encaminha os diagnósticos da busca geométrica para os logs operacionais compartilhados. Também foram migradas mensagens de depuração em `Structure/pdb_class.py`, `MD_tools/amber_module.py` e `QM_inputs/OrcaScripts.py`.
 

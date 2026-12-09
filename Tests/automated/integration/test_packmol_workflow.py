@@ -32,6 +32,9 @@ def test_native_execution_provenance_and_reuse(tmp_path, fake_executable):
     result = wrapper.Run()
     assert result.prepared == prepared
     assert result.validation.atom_count == 1
+    operational = (prepared.directory / "logs" / "ooccupy.log").read_text()
+    assert "[PackmolWrapper.PackingValidation]" in operational
+    assert operational.count("Validated 1 atoms") == 1
     manifest = json.loads(result.manifest.read_text())
     assert manifest["status"] == "validated"
     assert manifest["execution"]["version"] == "20.14.0"

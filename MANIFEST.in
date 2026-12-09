@@ -1,3 +1,5 @@
 include requirements.txt
 recursive-include Tests/automated *.py *.json
 recursive-include docs/development *.md
+exclude packmol_zn_his2_ooccupy_handoff.md
+exclude docs/development/references/packmol_zn_his2_ooccupy_handoff.md

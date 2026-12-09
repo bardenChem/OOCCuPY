@@ -213,7 +213,8 @@ class Wrapper:
         stdout = directory / "logs" / "packmol.out"
         stderr = directory / "logs" / "packmol.err"
         with LogManager(directory / "logs", console_level=logging.WARNING, backend="Packmol",
-                        project=str(self.layout.root), task=f"replica-{replica + 1}") as logger:
+                        project=str(self.layout.root), task=f"replica-{replica + 1}",
+                        backend_attempt=True) as logger:
             logger.info("Packing with seed %s", prepared.seed)
             runner = self.runner_factory(directory, timeout=plan.settings.timeout, logger=logger)
             try:
@@ -229,7 +230,6 @@ class Wrapper:
                 for file in (stdout, stderr, prepared.output_path):
                     manifest["artifacts"][str(file.relative_to(directory))] = sha256(file)
                 manifest.update(status="validated", validation=asdict(validation))
-                logger.info("Validated %s atoms", validation.atom_count)
             except (OOCCuPYError, OSError, KeyboardInterrupt) as exc:
                 if isinstance(exc, ExecutionError) and exc.result is not None:
                     execution = exc.result

@@ -63,3 +63,20 @@ def test_independent_runs_and_relative_executable(tmp_path, fake_executable):
     assert runner.Run(["tool"]).stdout == "in path\n"
     assert runner.Run(["./tool"]).stdout == "in path\n"
     assert os.environ.get("PATH") != "."
+
+
+@pytest.mark.integration
+def test_runner_default_logger_reaches_project_files(tmp_path):
+    from core.logging import LogManager
+
+    with LogManager(tmp_path, debug=True):
+        result = ProcessRunner(tmp_path).Run(
+            [sys.executable, "-c", "print('program message')"], stream=True,
+        )
+    operational = (tmp_path / "ooccupy.log").read_text()
+    debug = (tmp_path / "debug.log").read_text()
+    assert result.stdout == "program message\n"
+    assert operational.count("[core.execution]") == 1
+    assert operational.count("program message") == 1
+    assert "Running " not in operational
+    assert "[DEBUG] [core.execution]" in debug

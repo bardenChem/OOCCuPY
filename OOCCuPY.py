@@ -166,7 +166,7 @@ def _positive_int(value: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ooccupy", description="Object-oriented computational chemistry")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.add_argument("-o", "--output", type=Path, help="Operational log file (default: ooccupy.log)")
+    parser.add_argument("-o", "--output", type=Path, help="Operational log file (default: ooccupy.log in the selected project)")
     parser.add_argument("-v", "--verbose", action="store_true", help="Show DEBUG messages and tracebacks")
     parser.add_argument("--debug-log", action="store_true", help="Also save debug.log")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -196,7 +196,10 @@ def main(argv: list[str] | None = None) -> int:
 
     level = logging.DEBUG if args.verbose else logging.INFO
     try:
-        output = args.output or Path("ooccupy.log")
+        project = getattr(args, "proj_folder", None)
+        if project is None and args.command == "pDynamo" and args.inp_file is not None:
+            project = str(Path.cwd())
+        output = args.output or Path(project or ".").expanduser() / "ooccupy.log"
         console_only = getattr(args, "dry_run", False) and args.output is None and not args.debug_log
         if (not console_only and getattr(args, "inp_file", None) is not None
                 and output.resolve() == args.inp_file.resolve()):
@@ -204,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         with LogManager(None if console_only else output.parent, filename=output.name,
                         debug=args.debug_log,
                         console_level=level, backend=args.command,
-                        project=getattr(args, "proj_folder", None) or "-") as logger:
+                        project=project or "-") as logger:
             try:
                 Interface(args, logger).run()
             except OOCCuPYError as exc:

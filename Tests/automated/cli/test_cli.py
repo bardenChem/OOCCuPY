@@ -122,3 +122,62 @@ def test_packmol_cli_dry_run_prepare_and_mocked_execute(tmp_path, fake_executabl
     assert run.returncode == 0, run.stderr
     assert Path(run.stdout.strip()).read_text() == "1\n\nHe 1 0 0\n"
     assert (tmp_path / "cli.log").is_file()
+
+
+@pytest.mark.parametrize("option", ["--debug-log", "-v"])
+def test_xtb_prepare_captures_module_messages_and_debug(tmp_path, option):
+    source = PACKAGE_ROOT / "Examples/xTBWrapper/Example_01_cyclohexane_prepare.input"
+    project = tmp_path / "xtb-project"
+    result = invoke(tmp_path, option, "xTB", "--input", source, "--prepare",
+                    "--project", project)
+    assert result.returncode == 0, result.stderr
+    [attempt] = project.glob("prepare-*")
+    operational = (attempt / "ooccupy.log").read_text()
+    assert "[xTBWrapper.xTBWrapper]" in operational
+    assert operational.count("Prepared 18 atoms") == 1
+    assert "Prepared geometry from" not in operational
+    if option == "--debug-log":
+        assert (attempt / "debug.log").read_text().count("Prepared geometry from") == 1
+        assert "Prepared geometry from" not in result.stderr
+    else:
+        assert result.stderr.count("Prepared geometry from") == 1
+        assert not (attempt / "debug.log").exists()
+    assert (project / "ooccupy.log").is_file()
+
+
+def test_pdynamo_module_message_is_written_once_to_project_log(tmp_path, monkeypatch, capsys):
+    import logging
+
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "example.input"
+    source.write_text("#INPUT_TYPE geometry fixture.xyz\n")
+    project = tmp_path / "pDynamo-project"
+
+    class Fake:
+        @staticmethod
+        def From_Input(*args):
+            logging.getLogger("pDynamoWrapper.Simulation").info("pDynamo internal message")
+
+    monkeypatch.setattr(OOCCuPY, "pdynamo_wrapper", lambda: Fake)
+    assert OOCCuPY.main(["pDynamo", "--project", str(project), "--input", str(source)]) == 0
+    operational = (project / "ooccupy.log").read_text()
+    assert operational.count("pDynamo internal message") == 1
+    assert "[pDynamoWrapper.Simulation]" in operational
+    assert capsys.readouterr().err.count("pDynamo internal message") == 1
+
+
+def test_packmol_failure_is_reported_once_on_console(tmp_path, fake_executable):
+    guest = tmp_path / "guest.xyz"
+    guest.write_text("1\n\nHe 0 0 0\n")
+    executable = fake_executable("import sys; sys.exit(6)", "fake-packmol")
+    source = tmp_path / "packing.input"
+    source.write_text(
+        f'#FILETYPE xyz\n#EXECUTABLE "{executable}"\n#DROPLET guest.xyz number 1 5\n'
+    )
+    result = invoke(tmp_path, "-v", "Packmol", "--input", source,
+                    "--project", tmp_path / "packmol-project")
+    assert result.returncode == 4, result.stderr
+    errors = [line for line in result.stderr.splitlines() if "[ERROR]" in line]
+    assert len(errors) == 1
+    [attempt_log] = (tmp_path / "packmol-project").glob("replica-*/logs/ooccupy.log")
+    assert attempt_log.read_text().count("[ERROR]") == 1

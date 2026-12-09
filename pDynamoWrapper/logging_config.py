@@ -3,7 +3,7 @@ from functools import wraps
 import logging
 from pathlib import Path
 
-from core.logging import LogManager
+from core.logging import LogManager, project_logger
 
 
 class _ProjectLogger(logging.LoggerAdapter):
@@ -18,10 +18,17 @@ class _ProjectLogger(logging.LoggerAdapter):
         super().__init__(logging.getLogger(name), {})
 
     def isEnabledFor(self, level):
+        scoped = project_logger(self.directory, backend="pDynamo", debug=self.debug_file)
+        if scoped is not None:
+            return scoped.isEnabledFor(level)
         return level >= (logging.DEBUG if self.debug_file else min(logging.INFO, self.console_level))
 
     def log(self, level, msg, *args, **kwargs):
-        if self.isEnabledFor(level):
+        if not self.isEnabledFor(level):
+            return
+        if project_logger(self.directory, backend="pDynamo", debug=self.debug_file) is not None:
+            logging.getLogger(f"pDynamoWrapper.{self.logger.name}").log(level, msg, *args, **kwargs)
+        else:
             with LogManager(self.directory, debug=self.debug_file, console_level=self.console_level,
                             component=self.logger.name, backend="pDynamo",
                             project=str(self.directory)) as scoped:

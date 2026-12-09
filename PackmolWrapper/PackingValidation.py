@@ -1,6 +1,7 @@
 """Independent checks of Packmol geometric outputs."""
 from dataclasses import dataclass
 from itertools import combinations, product
+import logging
 from math import dist, floor
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from .PackingInput import PackingInput
 # Covers coordinate serialization of PDB to 0.001 Å. The tighter XYZ
 # check still covers Packmol's output precision and rotation rounding.
 _PRECISION = {"pdb": 0.002, "xyz": 0.0001}
+LOGGER = logging.getLogger(__name__)
 _NEIGHBORS = tuple(product((-1, 0, 1), repeat=3))
 
 
@@ -98,5 +100,6 @@ class PackingValidation:
                 for cell, xyz in new_cells:
                     cells.setdefault(cell, []).append((xyz, item.fixed))
                 index += len(atoms)
+        LOGGER.info("Validated %d atoms", count)
         return ValidationResult(count, tuple(item.number for item in self.plan.species),
                                 fixed_max, nearest, violation_max, epsilon)

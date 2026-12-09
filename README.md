@@ -37,7 +37,7 @@ ooccupy xTB --input Examples/xTBWrapper/Example_01_cyclohexane_prepare.input --p
 - Help e versão funcionam sem instalar pDynamo3, Packmol ou xTB. `mdtools` e `QM_inputs` são comandos reservados.
 - `--dry-run` mostra o input nativo Packmol ou os argumentos xTB após validação. `--prepare` arquiva os inputs em uma nova tentativa. A execução efetiva do Packmol requer `packmol` no PATH ou um caminho no input. Protocolos científicos xTB produzem erro explícito.
 - `ooccupy pDynamo --test 11`, `ooccupy Packmol --test 1` e `ooccupy xTB --test 1` executam os scripts numerados correspondentes. `--tests` executa a série de cada wrapper e para na primeira falha. Os exemplos pDynamo avançados exigem dados de estágios anteriores e alguns exigem backends externos. Veja [testes e regressões](docs/development/testing.md).
-- `ooccupy -v --debug-log …` habilita diagnósticos. O log operacional padrão é `ooccupy.log`, e `-o arquivo` escolhe outro destino. Uma consulta sem escrita com `--dry-run` só cria log se solicitado explicitamente. `config --setup` inicializa a configuração pessoal quando solicitado. Veja [execução, logging e códigos de saída](docs/development/execution.md).
+- `ooccupy -v --debug-log …` habilita diagnósticos. O log operacional é `ooccupy.log` no projeto indicado por `--project` ou no diretório atual quando nenhum projeto é informado. `-o arquivo` escolhe outro destino. Uma consulta sem escrita com `--dry-run` só cria log se solicitado explicitamente. `config --setup` inicializa a configuração pessoal quando solicitado. Veja [execução, logging e códigos de saída](docs/development/execution.md).
 
 ## API Python
 
@@ -72,6 +72,8 @@ python -m pytest -m 'not requires_pdynamo and not requires_xtb and not requires_
 ```
 
 O workflow GitHub Actions usa essa seleção em Linux para push em `master`, pull requests e execução manual. Os testes opcionais validam backends reais quando disponíveis. Os scripts em `Tests/pDynamoWrapper/` são workflows históricos e executam separadamente.
+
+Veja o [checkpoint de estabilização](docs/development/stabilization_progress.md) para o estado da integração e as verificações pendentes.
 
 ## Licença e citação
 

@@ -116,20 +116,32 @@ def test_reg04_pruning_and_selection_mapping(amber):
 
 
 @pytest.mark.requires_pdynamo
-def test_reg05_short_optimization_matches_direct_backend(cyclohexane, pdynamo, tmp_path):
+def test_reg05_short_optimization_matches_direct_backend(cyclohexane, pdynamo, tmp_path, monkeypatch):
     import numpy as np
-    from pDynamoWrapper.GeometrySearcher import GeometrySearcher
+    from importlib import import_module
     from pSimulation import ConjugateGradientMinimize_SystemGeometry
 
     wrapper = _am1(cyclohexane, tmp_path)
     direct = _direct_am1(cyclohexane)
     direct.Energy(log=None)
-    minimizer = GeometrySearcher(wrapper.system, tmp_path)
+    search = import_module("pDynamoWrapper.GeometrySearcher")
+    wrapper_reports = []
+
+    def capture_report(system, **parameters):
+        report = ConjugateGradientMinimize_SystemGeometry(system, **parameters)
+        wrapper_reports.append(report)
+        return report
+
+    monkeypatch.setattr(search, "ConjugateGradientMinimize_SystemGeometry", capture_report)
+    minimizer = search.GeometrySearcher(wrapper.system, tmp_path)
     minimizer.ChangeDefaultParameters({"maxIterations": 5, "rmsGradient": 0.1})
     minimizer.RunConjugatedGrad()
     report = ConjugateGradientMinimize_SystemGeometry(direct, log=None, maximumIterations=5,
                                                       rmsGradientTolerance=0.1)
+    [wrapped_report] = wrapper_reports
     assert type(report["Converged"]) is bool
+    assert wrapped_report["Converged"] is report["Converged"]
+    assert wrapped_report["Iterations"] == report["Iterations"]
     assert report["Iterations"] <= 5
     final = wrapper.system.Energy(log=None)
     assert isfinite(final)

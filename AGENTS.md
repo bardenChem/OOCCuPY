@@ -30,12 +30,13 @@ Use `docs/development/stabilization_audit.md` for the starting snapshot. Verify 
 
 ## 3. Development priorities
 
-1. Keep installation, CLI, operational logs, exceptions and external execution reliable.
-2. Characterize pDynamo3 behavior through small tests and preserve validated scientific code and file formats.
-3. Maintain Packmol preparation, geometric validation, provenance and examples.
-4. Keep wrappers independent. Develop xTB scientific protocols incrementally in subsequent work.
+1. Stabilize installation, CI, CLI, scoped operational logging and external execution before integration.
+2. Preserve pDynamoWrapper workflows and scientific formats. Review changes to trajectories, scan coordinates and file outputs independently of infrastructure work.
+3. Run small scientific regressions. Keep numerical candidates pending until the researcher approves their references and tolerances.
+4. Maintain Packmol preparation, geometric validation, provenance and synthetic examples. Plan real-system checks separately and obtain explicit approval for extensive runs.
+5. Keep xTBWrapper focused on preparation and execution infrastructure in this cycle. Introduce scientific protocols in later work after the researcher approves the scope.
 
-The priorities below describe historical release gates and longer-term scope.
+Maintain a public-safe [stabilization checkpoint](docs/development/stabilization_progress.md) after each work package. The priorities below preserve historical release goals and longer-term scope.
 
 ### P0 — release blockers and scientific correctness
 
@@ -47,7 +48,7 @@ The priorities below describe historical release gates and longer-term scope.
 6. Changes that can affect numerical results are protected by regression tests.
 7. Inputs, outputs, software versions, parameters, units, and working directories are recorded.
 
-### P1 — first LNCC release scope
+### P1 — historical LNCC release scope
 
 1. Stabilize the pDynamo3 automation layer.
 2. Build a minimal GROMACS workflow:
@@ -450,6 +451,8 @@ The adapter should generate explicit commands/inputs, capture xTB version, parse
 Do not assume that every xTB feature is available in every installed version. Probe or validate capabilities.
 
 ### Packmol
+
+Consult the restricted local handoff at `docs/development/references/packmol_zn_his2_ooccupy_handoff.md` when available. Consult the [Packmol validation plan](docs/development/packmol_validation_plan.md) for the public test scope. Distinguish source implementations, reported historical runs, verified OOCCuPY behavior and proposals. Keep restricted source inputs and protocol-specific identifiers out of public commits and distribution archives.
 
 Maintain generic packing constraints and the droplet, shell, direction and replacement recipes. Require explicit selection conventions and validate geometric output independently of process status. Preserve source structures, inputs, transformations and provenance across attempts.
 

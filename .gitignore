@@ -6,3 +6,7 @@ dist/
 .ooccupy-full/
 ooccupy-tests/
 *.egg-info/
+
+# Local research handoff copies must stay out of public commits.
+/packmol_zn_his2_ooccupy_handoff.md
+/docs/development/references/packmol_zn_his2_ooccupy_handoff.md

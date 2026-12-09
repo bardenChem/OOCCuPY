@@ -110,8 +110,9 @@ class Wrapper:
             if self._original_input is not None:
                 (inputs / "original.input").write_bytes(self._original_input)
             with LogManager(directory, console_level=logging.WARNING, backend="xTB",
-                            project=str(self.layout.root), task="prepare") as logger:
-                logger.info("Prepared %s atoms, charge %d and %d unpaired electrons",
+                            project=str(self.layout.root), task="prepare", backend_attempt=True):
+                LOGGER.debug("Prepared geometry from %s", self.system.coordinate_file)
+                LOGGER.info("Prepared %s atoms, charge %d and %d unpaired electrons",
                             len(self.system.geometry.atoms), self.system.charge,
                             self.system.unpaired_electrons)
         return Preparation(self.settings.Command(self.system, coordinate, control),
@@ -127,7 +128,7 @@ class Wrapper:
         logs = directory / "logs"
         logs.mkdir()
         with LogManager(logs, console_level=logging.WARNING, backend="xTB",
-                        project=str(self.layout.root), task="version") as logger:
+                        project=str(self.layout.root), task="version", backend_attempt=True) as logger:
             runner = self.runner_factory(directory, timeout=self.settings.timeout,
                                          env=self.settings.Environment(), logger=logger)
             result = runner.Run([self.settings.executable, "--version"],
