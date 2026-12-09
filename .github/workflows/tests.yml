@@ -1,0 +1,33 @@
+name: Backend-independent tests
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install and check wheel
+        run: |
+          python -m pip install '.[dev]'
+          cd "$RUNNER_TEMP"
+          ooccupy --version
+          ooccupy --help
+          python -c 'from core.paths import DATA_DIR; assert (DATA_DIR / "cyclohexane_single_frame.xyz").is_file()'
+      - name: Test editable installation
+        run: |
+          python -m pip install -e '.[dev]'
+          python -m pytest --collect-only
+          python -m pytest -m 'not requires_pdynamo and not requires_xtb and not requires_packmol and not slow'
