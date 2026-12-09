@@ -33,9 +33,13 @@ test_xx.py -- Modeling protein system ( pDynamo examples )
 test_xx.py -- Dihedral Relaxed Scans. 
 
 '''
-import subprocess
+import os
 import sys
 from pathlib import Path
+
+from core.execution import ProcessRunner
+from core.logging import LogManager
+from core.paths import ProjectLayout
 
 test_list = [
 	"test_01_system_setup.py",
@@ -66,8 +70,13 @@ test_list = [
 def RUN_ALL_TESTS():
 
 	base_dir = Path(__file__).resolve().parent
-	for test in test_list:
-		subprocess.run([sys.executable, str(base_dir / test)], check=True)
+	workdir = Path(os.environ.get("OOCCUPY_WORK_ROOT", base_dir.parents[1])).resolve()
+	with LogManager(workdir / "logs", backend="pDynamo", task="historical-tests") as logger:
+		runner = ProcessRunner(workdir, logger=logger)
+		for test in test_list:
+			logs = ProjectLayout(workdir / "logs").new_attempt(Path(test).stem)
+			runner.Run([sys.executable, "-u", base_dir / test], stream=True,
+					   stdout_path=logs / "stdout.log", stderr_path=logs / "stderr.log")
 
 #=================================================================
 if __name__ == '__main__':

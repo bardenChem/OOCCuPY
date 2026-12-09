@@ -51,10 +51,7 @@ def Run_Test():
 				}
 	
 	if not os.path.exists(test_03_pkl):
-		try: subprocess.run([sys.executable, str(Path(__file__).with_name("test_03_geometry_optimization.py"))], check=True)
-		except: 
-			print("There is no input file for this example! Run example #03!")
-			return(False)
+		subprocess.run([sys.executable, str(Path(__file__).with_name("test_03_geometry_optimization.py"))], check=True)
 
 	#------------------------------------
 	#protocol production

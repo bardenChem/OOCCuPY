@@ -38,10 +38,7 @@ def Run_Test():
 			"FIRE"              ]
 	
 	if not os.path.exists( os.path.join(test_01_folder, "7tim_pruned_and_fix.pkl") ):
-		try: subprocess.run([sys.executable, str(Path(__file__).with_name("test_01_system_setup.py"))], check=True)
-		except: 
-			print("There is no input file for this example! Run example #01!")
-			return(False)
+		subprocess.run([sys.executable, str(Path(__file__).with_name("test_01_system_setup.py"))], check=True)
 
 	_parameters = {
 		"Input_Type":"pkl",
@@ -64,10 +61,7 @@ def Run_Test():
 	#-----------------------------------
 	#QC/MM optimization
 	if not os.path.exists( os.path.join(test_18_folder, "7tim_qcmm_rm1_pruned.pkl") ):
-		try: subprocess.run([sys.executable, str(Path(__file__).with_name("test_18_qmmm_setup.py"))], check=True)
-		except: 
-			print("There is no input file for this example! Run example #18!")
-			return(False)
+		subprocess.run([sys.executable, str(Path(__file__).with_name("test_18_qmmm_setup.py"))], check=True)
 
 	_parameters["pkl_file"] = os.path.join(test_18_folder, "7tim_qcmm_rm1_pruned.pkl")
 	_parameters["optmizer"] = "ConjugatedGradient"

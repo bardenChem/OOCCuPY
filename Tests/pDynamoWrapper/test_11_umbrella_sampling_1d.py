@@ -66,5 +66,5 @@ def Run_Test():
 	
 #===================================
 if __name__ == '__main__': 
-	if ( sys.argv[1] ) == "-print":	info()
+	if "-print" in sys.argv[1:]:	info()
 	else: Run_Test()

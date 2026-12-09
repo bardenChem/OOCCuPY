@@ -1,268 +1,226 @@
-#/usr/bin/env python
-# -*- coding: utf-8 -*-
-"""OOCCuPY - Object Oriented Computational Chemistry Package.
-
-Main entry point for the OOCCuPY package. This module provides command-line
-interface handlers for molecular dynamics preparation, quantum mechanical inputs,
-and pDynamo wrapper functionality. Supports output redirection and multiple
-computational chemistry workflows.
-
-Typical usage example:
-    python OOCCuPY.py pDynamo --input simulation.input
-    python OOCCuPY.py mdtools --help
-    python OOCCuPY.py QM_inputs --help
-"""
-
-import argparse,sys,os
-import subprocess 
-from pDynamoWrapper.pDynamoWrapper import Wrapper
+#!/usr/bin/env python3
+"""Backend-independent command line for OOCCuPY."""
+import argparse
+from importlib import import_module
+import logging
+import os
 from pathlib import Path
+import shlex
+import shutil
+import sys
 
-# Add config utilities
-try:
-    from config import get_config, find_data_file
-except ImportError:
-    # For direct execution
-    sys.path.insert(0, str(Path(__file__).parent))
-    from config import get_config, find_data_file
+from core import __version__
+from core.exceptions import (
+    BackendUnavailableError, ConfigurationError, OOCCuPYError, ParsingError,
+    UnsupportedOperationError,
+)
+from core.execution import ProcessRunner
+from core.logging import LogManager
+from core.paths import DATA_DIR, PACKAGE_ROOT, ProjectLayout, input_path
+
+_WRAPPERS = {"pDynamo": "pDynamoWrapper", "xTB": "xTBWrapper", "Packmol": "PackmolWrapper"}
 
 
-#=======================================================
-class Tee:
-	"""Dual output handler that writes to both file and stdout.
-	
-	Captures output streams and writes simultaneously to a log file and console.
-	Useful for maintaining persistent logs while displaying progress.
-	
-	Attributes:
-		file (file): File object for log file.
-		stdout (file): Reference to original sys.stdout.
-	"""
-	def __init__(self, filename, mode='a') -> None:
-		"""Initialize Tee with output filename.
-		
-		Args:
-			filename (str): Path to log file.
-			mode (str, optional): File open mode. Defaults to 'a' (append).
-		"""
-		self.file = open(filename, mode)
-		self.stdout = sys.stdout  # Save original stdout
+def pdynamo_wrapper():
+    """Import the existing pDynamo adapter only when a workflow needs it."""
+    try:
+        return import_module("pDynamoWrapper").Wrapper
+    except (ImportError, KeyError) as exc:
+        raise BackendUnavailableError(
+            f"Could not load pDynamo3 and its OOCCuPY dependencies: {exc}. "
+            "Activate a configured pDynamo3 installation and install ooccupy[pdynamo]."
+        ) from exc
 
-	def write(self, text):
-		"""Write text to both file and stdout.
-		
-		Args:
-			text (str): Text to write.
-		"""
-		self.file.write(text)
-		self.stdout.write(text)  # Print to screen
+def __getattr__(name):
+    if name == "Wrapper":
+        return pdynamo_wrapper()
+    raise AttributeError(name)
 
-	def flush(self):
-		"""Flush both file and stdout buffers."""
-		self.file.flush()
-		self.stdout.flush()
-
-	def close(self):
-		"""Close the log file."""
-		self.file.close()
-
-#========================================================
 
 class Interface:
-	"""Main command-line interface handler for OOCCuPY workflows.
-	
-	Orchestrates different computational chemistry tools including pDynamo,
-	molecular dynamics preparation, and quantum mechanical input generation.
-	Routes commands to appropriate handler methods.
-	
-	Attributes:
-		args (argparse.Namespace): Parsed command-line arguments.
-		tee (Tee): Dual output handler for logging.
-	"""
+    def __init__(self, args: argparse.Namespace, logger: logging.LoggerAdapter) -> None:
+        self.args = args
+        self.logger = logger
 
-	def __init__(self,args) -> None:
-		"""Initialize Interface and set up output logging.
-		
-		Args:
-			args (argparse.Namespace): Parsed command-line arguments.
-		"""
-		self.args  = args
-		self.tee   = Tee(self.args.output, 'w')
-		sys.stdout = self.tee
+    def _run_subprocess_real_time(self, cmd, *, workdir: Path, logs: Path, env=None):
+        return ProcessRunner(workdir, env=env, logger=self.logger).Run(
+            cmd, stream=True, stdout_path=logs / "stdout.log", stderr_path=logs / "stderr.log",
+        )
 
-	def __del__(self) -> None:
-		"""Clean up when object is destroyed."""
-		if hasattr(self, 'tee'):
-			sys.stdout = self.tee.stdout  # Restore original stdout
-			self.tee.close()
+    def _tests(self, module: str) -> None:
+        from config import get_config
 
-	def _run_subprocess_real_time(self, cmd):
-		"""Execute subprocess with real-time output.
-		
-		Args:
-			cmd (list): Command and arguments as list.
-		"""
-		pass  # Implementation details
+        packaged = PACKAGE_ROOT / "Tests" / module
+        preferred = get_config().get_test_data_path(module)
+        prefix = f"test_{self.args.test_number:02d}_" if self.args.test_number else "test_"
+        scripts = []
+        for folder in dict.fromkeys((preferred, packaged)):
+            scripts = sorted(path for path in folder.glob(f"{prefix}*.py")
+                             if not path.stem.endswith("_with_logging"))
+            if scripts:
+                break
+        if not scripts:
+            raise ConfigurationError(f"No matching numbered scripts in {module}")
+        if self.args.test_number and len(scripts) > 1:
+            raise ConfigurationError(f"More than one script matches test {self.args.test_number}")
+        if module == "pDynamoWrapper":
+            pdynamo_wrapper()
 
-	def pDynamoWrapper_handler(self):
-		"""Handle pDynamo wrapper commands for MD/QM simulations.
-		
-		Processes pDynamo-related arguments including test execution,
-		specific test selection, and input file parsing. Routes to appropriate
-		pDynamo test or simulation setup.
-		"""
-		if not self.args.proj_folder: 
-			self.args.proj_folder = None
+        root = Path(self.args.proj_folder or f"ooccupy-tests/{module}").expanduser().resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        if module == "pDynamoWrapper" and not (root / "data").exists():
+            shutil.copytree(DATA_DIR, root / "data")
+        env = {
+            "PYTHONPATH": os.pathsep.join(filter(None, (str(PACKAGE_ROOT), os.getenv("PYTHONPATH")))),
+            "OOCCUPY_WORK_ROOT": str(root),
+        }
+        for script in scripts:
+            run_logs = ProjectLayout(root / "logs").new_attempt(script.stem)
+            self.logger.info("Running %s", script.name)
+            self._run_subprocess_real_time([sys.executable, "-u", script], workdir=root,
+                                           logs=run_logs, env=env)
 
+    def pDynamoWrapper_handler(self) -> None:
+        path = input_path(self.args.inp_file)
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (UnicodeError, OSError) as exc:
+            raise ParsingError(f"Could not read pDynamo input {path}: {exc}") from exc
+        if not any(line.split(maxsplit=1)[:1] == ["#INPUT_TYPE"] for line in lines):
+            raise ConfigurationError(f"Expected a #INPUT_TYPE directive in {path}")
+        self.logger.info("Running pDynamo input %s", path)
+        try:
+            pdynamo_wrapper().From_Input(str(path), self.args.proj_folder)
+        except FileNotFoundError as exc:
+            raise ConfigurationError(str(exc)) from exc
+        except (IndexError, ValueError) as exc:
+            traceback = exc.__traceback__
+            while traceback.tb_next is not None:
+                traceback = traceback.tb_next
+            if traceback.tb_frame.f_code.co_name == "From_Input":
+                directive = traceback.tb_frame.f_locals.get("line", "").strip()
+                raise ParsingError(f"Invalid pDynamo input {path}: {directive}: {exc}") from exc
+            raise
 
-		# Make sure we print something through the Tee first to verify it's working
-		print(f"Starting pDynamoWrapper_handler - output will be saved to {self.args.output}")
+    def MD_prep_handler(self) -> None:
+        raise UnsupportedOperationError("The mdtools CLI workflow is not implemented")
 
-		config = get_config()
+    def QM_input_handler(self) -> None:
+        raise UnsupportedOperationError("The QM_inputs CLI workflow is not implemented")
 
-		if self.args.tests:  
-			# Find test directory
-			test_dir = config.get_test_data_path("pDynamoWrapper")
-			print(f"Looking for tests in: {test_dir}")
-		
-			# Try to find Run_All.py
-			run_all_path = find_data_file("Run_All.py", "pDynamoWrapper")
-			if run_all_path:
-				self._run_subprocess_real_time(["python3", str(run_all_path)])
-			else:
-				print(f"⚠ Run_All.py not found")
-				print(f"Searching in: {test_dir}")
-			
-				# Run individual tests
-				test_files = [
-					path for path in test_dir.glob("test_*.py")
-					if not path.stem.endswith("_with_logging")
-				]
-				if test_files:
-					print(f"Found {len(test_files)} test files:")
-					for tf in sorted(test_files):
-						print(f"  - {tf.name}")
-				
-					# Option: Run all tests sequentially
-					for test_file in sorted(test_files):
-						print(f"\n{'='*50}")
-						print(f"Running: {test_file.name}")
-						print('='*50)
-						self._run_subprocess_real_time(["python3", str(test_file)])
-				else:
-					print("No test files found!")
-				
-		elif self.args.test_number:
-			# Descriptive test names keep the numeric CLI interface stable.
-			test_prefix = f"test_{self.args.test_number:02d}_"
-			search_dirs = [config.get_test_data_path("pDynamoWrapper")]
-			package_tests = config.get("paths.package_tests")
-			if package_tests:
-				search_dirs.append(Path(package_tests) / "pDynamoWrapper")
-			search_dirs.append(Path(__file__).parent / "Tests" / "pDynamoWrapper")
-			candidates = sorted({
-				path.resolve()
-				for test_dir in search_dirs
-				for path in test_dir.glob(f"{test_prefix}*.py")
-			})
-			primary_tests = [path for path in candidates if not path.stem.endswith("_with_logging")]
-			if len(primary_tests) == 1:
-				self._run_subprocess_real_time(["python3", str(primary_tests[0])])
-			elif len(primary_tests) > 1:
-				print(f"⚠ More than one primary test matches {self.args.test_number:02d}: ")
-				for test_file in primary_tests:
-					print(f"  - {test_file.name}")
-			else:
-				print(f"⚠ Test {self.args.test_number} not found")
-		else:
-			if self.args.inp_file:
-				run_input = Wrapper.From_Input(self.args.inp_file, self.args.proj_folder)
-
-
-
-	def MD_prep_handler(self):
-		"""Handle molecular dynamics preparation and setup.
-		
-		Routes to MD initialization, force field assignment, and simul execution
-		using pDynamo or other MD engines.
-		"""
-
-	def QM_input_handler(self):
-		"""Handle quantum mechanical input file generation.
-		
-		Processes structural files and generates input files for various QM
-		packages (MOPAC, GAMESS, Orca, etc.).
-		"""
-
-	def run_testes(self,_number):
-		"""Run specific test suite by number.
-		
-		Args:
-			_number (int): Test suite identifier.
-		"""
-
-#================================================================================
-def main():
-	"""Parse command-line arguments and dispatch to appropriate handler."""
-	parser = argparse.ArgumentParser(
-						prog="OOCCuPy",
-						description="Object Oriented Computational Chemistry ")
-
-	parser.add_argument("-o", "--output", default="output.txt", help="Output file (default: output.txt)")
-	parser.add_argument("-v", "--verbose", action="store_true", help="Verbose mode")
-	
-	subparsers 		 = parser.add_subparsers(dest="command", help="Comandos disponíveis")
-	pdynamo_parser 	 = subparsers.add_parser("pDynamo", help="Module pDynamo Wrapper ")
-	mdtools_parser 	 = subparsers.add_parser("mdtools", help="Module to prep and handle molecular dynamics ")
-	qm_inputs_parser = subparsers.add_parser("QM_inputs", help="Module to create input for QM softwares")
-	config_parser    = subparsers.add_parser("config", help="Configuration management")
-	config_group     = config_parser.add_mutually_exclusive_group()
-
-	pdynamo_parser.add_argument("--tests",action="store_true",help="Run All Tests!!")
-	pdynamo_parser.add_argument("--test",type=int,dest="test_number",help="Run specif test!!")
-	pdynamo_parser.add_argument("--input",type=str,dest="inp_file",help="Run pDynamo from input file!")
-	pdynamo_parser.add_argument("--proj_folder",type=str,dest="proj_folder")
-	
-	config_group.add_argument("--show", action="store_true", help="Show configuration")
-	config_group.add_argument("--paths", action="store_true", help="Show paths")
-	config_group.add_argument("--setup", action="store_true", help="Setup environment")
-
-	args = parser.parse_args()
-	if args.verbose: print("Verbose mode enabled!")
-
-	RunOOCCuPy = Interface(args)
-	if 		args.command == "pDynamo": RunOOCCuPy.pDynamoWrapper_handler()
-	elif 	args.command == "mdtools": RunOOCCuPy.MD_prep_handler()
-	elif 	args.command == "QM_inputs": RunOOCCuPy.QM_input_handler() 
-	elif args.command == "config":
-		if args.show:
-			config = get_config()
-			config.show()
-		elif args.paths:
-			config = get_config()
-			print("\nOOCCuPY Paths:")
-			print("="*40)
-			print(f"Config: {config.config_dir}")
-			print(f"Tests: {config.get_test_data_path()}")
-			print(f"Examples: {config.get_examples_path()}")
-		
-			# Show package paths if available
-			pkg_tests = config.get('paths.package_tests')
-			pkg_examples = config.get('paths.package_examples')
-			if pkg_tests:
-				print(f"Package Tests: {pkg_tests}")
-			if pkg_examples:
-				print(f"Package Examples: {pkg_examples}")
-		elif args.setup:
-			from config import setup_environment
-			setup_environment()
+    def run(self) -> None:
+        command = self.args.command
+        if command in _WRAPPERS:
+            module = _WRAPPERS[command]
+            if self.args.test_number or self.args.tests:
+                self._tests(module)
+            elif command == "pDynamo":
+                self.pDynamoWrapper_handler()
+            else:
+                wrapper = import_module(module).Wrapper.From_Input(
+                    self.args.inp_file, self.args.proj_folder,
+                )
+                if command == "xTB":
+                    if self.args.dry_run or self.args.prepare:
+                        plan = wrapper.Prepare(write=self.args.prepare)
+                        print(shlex.join(plan.command))
+                        if plan.directory:
+                            print(plan.directory)
+                    else:
+                        wrapper.Run_Simulation()
+                elif self.args.dry_run:
+                    for replica in range(wrapper.settings.replicas):
+                        if replica:
+                            print()
+                        print(wrapper.Render_Input(replica), end="")
+                elif self.args.prepare:
+                    for replica in range(wrapper.settings.replicas):
+                        print(wrapper.Write_Input(replica).input_path)
+                else:
+                    for result in wrapper.Run_Replicas():
+                        print(result.output_path)
+        elif command == "mdtools":
+            self.MD_prep_handler()
+        elif command == "QM_inputs":
+            self.QM_input_handler()
+        else:
+            from config import get_config
+            config = get_config(self.args.config_dir)
+            if self.args.setup:
+                config.setup()
+                self.logger.info("Configuration available in %s", config.config_dir)
+            elif self.args.paths:
+                print(f"Config: {config.config_dir}\nTests: {config.get_test_data_path()}\n"
+                      f"Examples: {config.get_examples_path()}\nData: {DATA_DIR}")
+            else:
+                config.show()
 
 
-#=============================================================
-if __name__=="__main__":
-	main()
+def _positive_int(value: str) -> int:
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError("test number must be positive")
+    return number
 
 
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="ooccupy", description="Object-oriented computational chemistry")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("-o", "--output", type=Path, help="Operational log file (default: ooccupy.log)")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Show DEBUG messages and tracebacks")
+    parser.add_argument("--debug-log", action="store_true", help="Also save debug.log")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    for command in _WRAPPERS:
+        backend = subparsers.add_parser(command)
+        selection = backend.add_mutually_exclusive_group(required=True)
+        selection.add_argument("--input", dest="inp_file", type=Path)
+        selection.add_argument("--test", dest="test_number", type=_positive_int)
+        selection.add_argument("--tests", action="store_true", help="Run all numbered scripts")
+        backend.add_argument("--proj_folder", "--project", dest="proj_folder")
+        if command != "pDynamo":
+            prepare = backend.add_mutually_exclusive_group()
+            prepare.add_argument("--dry-run", action="store_true", help="Validate and show the plan")
+            prepare.add_argument("--prepare", action="store_true", help="Write inputs without running the backend")
+    subparsers.add_parser("mdtools", help="Reserved CLI")
+    subparsers.add_parser("QM_inputs", help="Reserved CLI")
+    configuration = subparsers.add_parser("config", help="Read or initialize settings")
+    configuration.add_argument("--config-dir", type=Path)
+    mode = configuration.add_mutually_exclusive_group()
+    mode.add_argument("--show", action="store_true")
+    mode.add_argument("--paths", action="store_true")
+    mode.add_argument("--setup", action="store_true")
+    args = parser.parse_args(argv)
+    if getattr(args, "inp_file", None) is None and (getattr(args, "prepare", False)
+                                                   or getattr(args, "dry_run", False)):
+        parser.error("--prepare and --dry-run require --input")
+
+    level = logging.DEBUG if args.verbose else logging.INFO
+    try:
+        output = args.output or Path("ooccupy.log")
+        console_only = getattr(args, "dry_run", False) and args.output is None and not args.debug_log
+        if (not console_only and getattr(args, "inp_file", None) is not None
+                and output.resolve() == args.inp_file.resolve()):
+            raise ConfigurationError("Operational log must use a different path from the input")
+        with LogManager(None if console_only else output.parent, filename=output.name,
+                        debug=args.debug_log,
+                        console_level=level, backend=args.command,
+                        project=getattr(args, "proj_folder", None) or "-") as logger:
+            try:
+                Interface(args, logger).run()
+            except OOCCuPYError as exc:
+                logger.error("%s", exc, exc_info=args.verbose)
+                return exc.exit_code
+            except Exception as exc:
+                logger.error("Unexpected error: %s", exc, exc_info=args.verbose)
+                return 1
+    except (OOCCuPYError, OSError, ValueError) as exc:
+        print(f"ooccupy: {exc}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("ooccupy: interrupted", file=sys.stderr)
+        return 130
+    return 0
 
 
-
+if __name__ == "__main__":
+    sys.exit(main())
