@@ -129,6 +129,7 @@ class Wrapper:
                 elif lines[0] == "#ORCA_METHOD": _parameters["orca_method"] = lines[1] 
                 elif lines[0] == "#FUNCTIONAL": _parameters["functional"] = lines[1] 
                 elif lines[0] == "#SOFTWARE": _parameters["Software"] = lines[1]
+                elif lines[0] == "#MOPAC_PATH": _parameters["software_path"] = lines[1]
                 elif lines[0] == "#BASIS": _parameters["basis"] = lines[1]
                 elif lines[0] == "#PYSCF_METHOD": _parameters["pySCF_method"] = lines[1]
                 elif lines[0] == "#METHODS_SMO":
@@ -384,16 +385,7 @@ class Wrapper:
         else:
             savePathPkl = os.path.join(self.projectFolder,_baseName+".pkl")
             savePathPdb = os.path.join(self.projectFolder,_baseName+".pdb")
-    
-            i = 0;
-            while os.path.exists(savePathPdb):
-                i += 1
-                savePathPdb = os.path.join(self.projectFolder,_baseName+".pdb")
-                savePathPdb = savePathPdb[:-4] + "_#{}.pdb".format(i)
-            while os.path.exists(savePathPkl):
-                i += 1
-                savePathPkl = os.path.join(self.projectFolder,_baseName+".pkl")
-                savePathPkl = savePathPkl[:-4] + "_#{}.pkl".format(i)
+          
         #----------------------------------------------------------------
         self.activeSystem.system.Summary()
         ExportSystem( savePathPkl,self.activeSystem.system )

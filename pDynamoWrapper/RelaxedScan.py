@@ -202,7 +202,9 @@ class SCAN:
         #------------------------------------------------------------
         self.RCs.append(_RC)
         self.nDim += 1
-        self.atoms.append(_RC.atoms)  
+        self.atoms.append(_RC.atoms) 
+        self.DINCREMENT = _RC.increment 
+        self.RCs[self.nDim-1].Print()
 
     #===============================================================================================
     def Run1DScan(self,_nsteps):
