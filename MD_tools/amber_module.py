@@ -15,9 +15,12 @@ Typical usage example:
 """
 
 
-import os 
+import logging
+import os
 from pdb_class import*
 from gmx_module import*
+
+logger = logging.getLogger(__name__)
 
 
 class amber_mod:
@@ -69,13 +72,13 @@ class amber_mod:
 		self.ambpdb = path + "/ambpdb"
 
 
-		print("========== starting reduce ===========")
+		logger.info("Starting AMBER Reduce")
 
-		print(self.amb_reduce +" " + self.name + " > " + self.nameAf)
+		logger.debug("Running %s on %s, output %s", self.amb_reduce, self.name, self.nameAf)
 
 		os.system(self.amb_reduce +" " + self.name + " > " + self.nameAf)
 		
-		print("========== end of reduce =========")
+		logger.debug("Returned from AMBER Reduce")
 
 		#print(self.pdb4amber +" -i " + self.nameAf +" -o " + self.clear)
 		
@@ -146,7 +149,7 @@ class amber_mod:
 		"""
 
 		text_to_run = self.sander +" -O -i minimize.in -o minimize.out -p prmtop -c inpcrd -ref inpcrd -r minimize.rst -inf minimize.mdinfo"
-		print(text_to_run)
+		logger.debug("Running %s", text_to_run)
 
 		os.system(text_to_run)		
 	

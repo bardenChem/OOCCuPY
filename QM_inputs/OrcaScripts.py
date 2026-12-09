@@ -6,11 +6,14 @@
 #=======================================================================
 #load modules
 
-import os 
+import logging
+import os
 import glob 
 import numpy as np
 
 from OrcaModule import *
+
+logger = logging.getLogger(__name__)
 
 #=======================================================================
 
@@ -172,7 +175,7 @@ def Orca_Run (MODE="Normal"  ,
 			command = 'orca ' +name+ '_fukui.inp > ' +name+ '_fukui.out'
 		else: 
 			command = 'orca ' +name+ '.inp > ' +name+ '.out'
-		print(command)
+		logger.debug("Running %s", command)
 		os.system(command)
 	
 	for file in glob.glob('*prop') + glob.glob('*tmp') + glob.glob('*trj') +glob.glob('*engrad'):

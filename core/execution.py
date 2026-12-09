@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
-from tempfile import NamedTemporaryFile, TemporaryFile
+from tempfile import TemporaryDirectory, TemporaryFile
 from time import monotonic
 from typing import BinaryIO, Mapping, Sequence
 
@@ -132,8 +132,8 @@ class ProcessRunner:
     def _output(stack: ExitStack, path: Path | None) -> tuple[BinaryIO, BinaryIO]:
         if path is None:
             # Use independently opened descriptors for the child writer and parent reader.
-            writer = stack.enter_context(NamedTemporaryFile())
-            return writer, stack.enter_context(open(writer.name, "rb"))
+            temporary = stack.enter_context(TemporaryDirectory())
+            path = Path(temporary) / "capture"
         writer = stack.enter_context(path.open("xb"))
         return writer, stack.enter_context(path.open("rb"))
 

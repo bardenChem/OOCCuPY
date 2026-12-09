@@ -18,8 +18,11 @@ Typical usage example:
 
 #load modules
 
+import logging
 import os
 import math
+
+logger = logging.getLogger(__name__)
 
 #=======================================================================
 
@@ -213,7 +216,7 @@ class protein:
 		
 		r = 1
 		resnum_i = self.atoms[0].resNum
-		print(len(self.atoms),resnum_i)
+		logger.debug("Read %d atoms, first residue %s", len(self.atoms), resnum_i)
 		for i in range(len(self.atoms)):
 			if  i==0 or not self.atoms[i].resNum == resnum_i:
 				a      = residue()
@@ -258,7 +261,9 @@ class protein:
 
 		for i in range(len(self.chain)):
 			for j in range(len(self.chain[i].r_atoms)):
-				print(i,j,self.chain[i].typ,i+j,self.chain[i].r_atoms[j].ptype)
+				if logger.isEnabledFor(logging.DEBUG):
+					logger.debug("Residue %d atom %d (%s): %s", i, j, self.chain[i].typ,
+								 self.chain[i].r_atoms[j].ptype)
 
 			cnt = 0
 			for i in range(len(self.chain)):
@@ -657,5 +662,9 @@ class protein:
 		input_file.close()
 
 
-Objeto_exemplo = protein("nome_do_arquivo.pdb") #criei o objeto
-Objeto_exemplo.write_xyz() #usando método 
+if __name__ == "__main__":
+	import argparse
+
+	parser = argparse.ArgumentParser(description="Convert a PDB structure to XYZ")
+	parser.add_argument("pdb_file")
+	protein(parser.parse_args().pdb_file).write_xyz()

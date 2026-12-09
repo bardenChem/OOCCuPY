@@ -22,3 +22,14 @@ def test_context_isolation_and_lifecycle(tmp_path, capsys, caplog):
     with caplog.at_level(logging.INFO):
         logging.getLogger("ooccupy.api").info("library")
     assert "library" in caplog.text
+
+
+def test_reenter_after_cleanup_and_keep_native_files(tmp_path):
+    native = tmp_path / "logOpt"
+    native.write_bytes(b"native pDynamo\n")
+    manager = LogManager(tmp_path)
+    for i in range(2):
+        with manager as log:
+            log.info("message %s", i)
+    assert native.read_bytes() == b"native pDynamo\n"
+    assert (tmp_path / "ooccupy.log").read_text().count("message") == 2

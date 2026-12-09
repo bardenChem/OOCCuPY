@@ -18,10 +18,10 @@ python test_13_nudged_elastic_band_with_logging.py
 Output:
 -------
 - Console: Real-time status messages
-- test_13/GeometrySearcher.log: Main log file
-- test_13/GeometrySearcher_DEBUG.log: Detailed debug file (verbose)
-- test_13_trj/GeometrySearcher.log: Main log file for trajectory test
-- test_13_trj/GeometrySearcher_DEBUG.log: Detailed debug file for trajectory test
+- test_13/ooccupy.log: Main log file
+- test_13/debug.log: Detailed debug file (verbose)
+- test_13_trj/ooccupy.log: Main log file for trajectory test
+- test_13_trj/debug.log: Detailed debug file for trajectory test
 """
 
 #!/usr/bin/env python3
@@ -81,7 +81,7 @@ def Run_Test_WithLogging():
 		"rmsGradient":0.10,
 		"fixed_terminal_images":"no",
 		# LOGGING PARAMETERS - Enable detailed logging
-		"enable_debug_file": True,  # Creates GeometrySearcher_DEBUG.log
+		"enable_debug_file": True,  # Creates debug.log
 		"debug_verbosity": "DEBUG",  # Set to DEBUG, INFO, WARNING, ERROR
 	}
 
@@ -89,8 +89,8 @@ def Run_Test_WithLogging():
 	test_01.Set_System(system_parameters)
 	
 	print("\n>>> Starting NEB from coordinates...")
-	print("    Check: {}/GeometrySearcher.log".format(folder))
-	print("    Check: {}/GeometrySearcher_DEBUG.log (detailed)".format(folder))
+	print("    Check: {}/ooccupy.log".format(folder))
+	print("    Check: {}/debug.log (detailed)".format(folder))
 	
 	test_01.Run_Simulation(parameters_NEB)
 	test_01.SaveSystem()
@@ -115,7 +115,7 @@ def Run_Test_WithLogging():
 		"rmsGradient":0.1,
 		"fixed_terminal_images":"no",
 		# LOGGING PARAMETERS - CRITICAL for debugging this failing case
-		"enable_debug_file": True,   # Creates GeometrySearcher_DEBUG.log with full details
+		"enable_debug_file": True,   # Creates debug.log with full details
 		"debug_verbosity": "DEBUG",  # Maximum verbosity to capture all details
 	}
 	
@@ -124,11 +124,11 @@ def Run_Test_WithLogging():
 	
 	print("\n>>> Starting NEB from trajectory source...")
 	print("    Source trajectory: {}".format(_path))
-	print("    Check: {}/GeometrySearcher.log".format(folderTRJ))
-	print("    Check: {}/GeometrySearcher_DEBUG.log (detailed)".format(folderTRJ))
+	print("    Check: {}/ooccupy.log".format(folderTRJ))
+	print("    Check: {}/debug.log (detailed)".format(folderTRJ))
 	
 	print("\n>>> DETAILED DEBUG NOTES <<<")
-	print("If this crashes, check GeometrySearcher_DEBUG.log for:")
+	print("If this crashes, check debug.log for:")
 	print("  1. Last successful checkpoint before crash")
 	print("  2. Trajectory loading confirmation")
 	print("  3. Frame count verification")
@@ -143,7 +143,7 @@ def Run_Test_WithLogging():
 	except Exception as e:
 		print(f"\n✗ TEST 2 FAILED WITH EXCEPTION: {type(e).__name__}")
 		print(f"  Message: {str(e)}")
-		print(f"\n  CRITICAL: Check {folderTRJ}/GeometrySearcher_DEBUG.log")
+		print(f"\n  CRITICAL: Check {folderTRJ}/debug.log")
 		print(f"  This file contains the full execution trace leading to the crash.")
 		raise
 
@@ -155,19 +155,19 @@ def Run_Test_WithLogging():
 To analyze these logs for the segmentation fault issue:
 
 1. Compare both log files:
-   diff {}/GeometrySearcher.log {}/GeometrySearcher.log
+   diff {}/ooccupy.log {}/ooccupy.log
 
 2. Look for error checkpoints in TEST 2 debug log:
-   grep "ERROR\\|CHECKPOINT" {}/GeometrySearcher_DEBUG.log
+   grep "ERROR\\|CHECKPOINT" {}/debug.log
 
 3. Find the last successful operation:
-   grep "CHECKPOINT.*OK" {}/GeometrySearcher_DEBUG.log | tail -5
+   grep "CHECKPOINT.*OK" {}/debug.log | tail -5
 
 4. Check trajectory loading details:
-   grep "Trajectory\\|Frame" {}/GeometrySearcher_DEBUG.log
+   grep "Trajectory\\|Frame" {}/debug.log
 
 5. On the remote machine, if crash occurs, send:
-   - {}/GeometrySearcher_DEBUG.log
+   - {}/debug.log
    - System info: uname -a, free -h, etc.
    This will help identify machine-specific issues.
 	""".format(folder, folderTRJ, folderTRJ, folderTRJ, folderTRJ, folderTRJ))

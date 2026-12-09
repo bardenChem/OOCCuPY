@@ -23,9 +23,11 @@ class LogManager:
         self.logger = logging.Logger(component)
         self.logger.setLevel(logging.DEBUG if debug else min(logging.INFO, console_level))
         self.logger.propagate = False
-        self._stack = ExitStack()
+        self._stack: ExitStack | None = None
 
     def __enter__(self) -> logging.LoggerAdapter:
+        if self._stack is not None:
+            raise RuntimeError("LogManager already active")
         with ExitStack() as stack:
             formatter = logging.Formatter(FORMAT, defaults=self.context)
 
@@ -50,4 +52,6 @@ class LogManager:
         return logging.LoggerAdapter(self.logger, self.context)
 
     def __exit__(self, *exc) -> None:
-        self._stack.close()
+        if self._stack is not None:
+            self._stack.close()
+            self._stack = None
