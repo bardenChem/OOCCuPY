@@ -1,3 +1,60 @@
 [build-system]
-requires = ["setuptools>=64.0", "wheel"]
+requires = ["setuptools>=64", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "ooccupy"
+dynamic = ["version"]
+description = "Object-oriented computational chemistry in Python"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+authors = [{name = "Igor Barden Grillo", email = "barden.igor@gmail.com"}]
+dependencies = ["PyYAML>=6"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Topic :: Scientific/Engineering :: Chemistry",
+]
+
+[project.urls]
+Repository = "https://github.com/bardenChem/OOCCuPY"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "build>=1"]
+pdynamo = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.6", "pymp-pypi>=0.5"]
+pyscf = ["pyscf>=2"]
+analysis = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.6", "pandas>=1.5", "scikit-learn>=1.2", "seaborn>=0.12"]
+
+[project.scripts]
+ooccupy = "OOCCuPY:main"
+
+[tool.setuptools]
+py-modules = ["OOCCuPY", "config", "install_ooccupy"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "core.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["core", "pDynamoWrapper", "xTBWrapper", "PackmolWrapper", "Structure", "QM_inputs", "MD_tools", "data", "Examples", "Examples.*Wrapper", "Tests", "Tests.*Wrapper"]
+
+[tool.setuptools.package-data]
+data = ["*.xyz", "*.pdb", "*.top", "*.crd", "*.gro"]
+"Examples.pDynamoWrapper" = ["*.input"]
+"Examples.PackmolWrapper" = ["*.input", "*.pdb", "README.md"]
+"Examples.xTBWrapper" = ["*.input", "README.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["Tests/automated"]
+addopts = "--strict-markers --import-mode=importlib -ra"
+markers = [
+  "unit: isolated behavior",
+  "integration: components used together",
+  "regression: preserved behavior and approved scientific references",
+  "smoke: essential startup or workflow",
+  "requires_pdynamo: needs a working pDynamo3 backend",
+  "requires_xtb: needs a real xTB executable",
+  "requires_packmol: needs a real Packmol executable",
+  "slow: excluded from the quick suite",
+]
