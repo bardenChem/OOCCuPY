@@ -31,3 +31,11 @@ Checkout inicial em `master`, commit `594da459082113fce6832674d3cc9dffd1b8afb2`.
 Sequência de mudanças proposta para os commits locais: auditoria, suíte e regressões, infraestrutura compartilhada, CLI e empacotamento, bootstrap e CI, Packmol, xTB, documentação. Os testes de contrato serão executados antes do lote completo.
 
 O maior risco científico está em alterar seleção ou ordenação atômica, coordenadas, unidades, formatos consumidos por parsers ou resultados usados como referência. O código legado de simulação e os escritores científicos ficam fora da migração operacional direta. A compatibilidade de recursos PySCF/PDB depende da inspeção do oficial e do fork. As baselines numéricas exigem aprovação do pesquisador. O layout isolado será adotado nos wrappers novos e avaliado separadamente no pDynamo.
+
+### Verificações posteriores à abertura da branch
+
+Foi possível consultar cópias das duas revisões de referência em diretórios temporários. Os blobs de `xtb_md_pipeline.py` e `README.md` do ZnHis2-xTB-MD são `c412d2f37fea930de7d5beb78a040afb9fccaf0f` e `41d805c4f41a38d6cbb76fed91334869a90700eb`, iguais aos do handoff. A origem contém o PDB de entrada `T4_IV_open_medoid_full.pdb` e o template `co2.pdb`. Os produtos e logs específicos da substituição HOH88 citados no handoff ficaram sem verificação. Foi adotada uma fixture sintética para essa família de testes.
+
+A primeira coleta em ambiente virtual expôs imports nos `__init__.py` da raiz e de `Tests`. A execução também mostrou colisão do nome `OOCCuPY` entre o módulo da CLI e o diretório do checkout. Imports de inicialização foram ajustados e pytest usa o modo `importlib`. O smoke test adicional identificou o exemplo em nível de módulo em `Structure/pdb_class.py`, que tentava ler um PDB fictício por import. Ele passou para a execução direta do módulo.
+
+O conteúdo de `QM_inputs/OrcaModule.py` inclui um comando histórico comentado para instalação. A execução ativa usa imports absolutos em utilitários como `QM_inputs/OrcaScripts.py` e `MD_tools/md_prep.py`, que ainda dependem de organização local e, para preparação MD, ParmEd e binários externos. Foram migradas mensagens operacionais sem alterar essa semântica. Uma reformulação dos utilitários requer testes por workflow.

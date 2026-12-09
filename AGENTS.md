@@ -4,7 +4,9 @@
 
 OOCCuPY is a free, Python-based computational chemistry project being developed as a modular API and CLI for preparing, running, monitoring, parsing, and analyzing molecular simulations through reproducible scientific protocols.
 
-The immediate objective is to prepare a stable, demonstrable release for the Escola de Modelagem Molecular de Sistemas Biológicos at LNCC. The following objectives are to harden the software, register it, and prepare a software/methodology article for the *Journal of Chemical Information and Modeling*.
+The LNCC demonstration and release for the Escola de Modelagem Molecular de Sistemas Biológicos were the previous milestone. Software registration and a software or methodology article for the *Journal of Chemical Information and Modeling* remain longer-term objectives.
+
+The current priority is stabilizing shared infrastructure, preserving the pDynamo3 workflows and developing PackmolWrapper. The xTBWrapper provides preparation, configuration and execution infrastructure. Scientific xTB development follows under the researcher’s direction.
 
 pDynamo3 remains the central backend for the first stable release, especially for QM/MM, molecular dynamics, geometry optimization, relaxed scans, umbrella sampling, energy refinement, trajectory analysis, and electronic-result generation used by PRIMoRDiA. GROMACS, OpenMM, xTB, and CP2K must be added incrementally through isolated adapters and small, testable workflows.
 
@@ -24,22 +26,16 @@ Before proposing or implementing a change:
 6. When required information is absent, state the assumption and identify what must be inspected.
 7. Prefer a small, verifiable change over a broad rewrite.
 
-The currently observed repository snapshot contains important incomplete areas:
+Use `docs/development/stabilization_audit.md` for the starting snapshot. Verify current behavior in the implementation and automated suite before changing it.
 
-- `OOCCuPY.py` routes the `pDynamo`, `mdtools`, `QM_inputs`, and `config` commands.
-- `Interface._run_subprocess_real_time()` is a placeholder.
-- `Interface.MD_prep_handler()` is a placeholder.
-- `Interface.QM_input_handler()` is a placeholder.
-- the CLI redirects global `sys.stdout` through `Tee`;
-- `pyproject.toml` currently contains only the build-system section;
-- `requirements.txt` contains runtime packages but no development/test dependency groups;
-- capabilities described in the README must be verified against source and tests before being treated as public functionality.
+## 3. Development priorities
 
-Treat these observations as a starting point, not as a complete architecture audit.
+1. Keep installation, CLI, operational logs, exceptions and external execution reliable.
+2. Characterize pDynamo3 behavior through small tests and preserve validated scientific code and file formats.
+3. Maintain Packmol preparation, geometric validation, provenance and examples.
+4. Keep wrappers independent. Develop xTB scientific protocols incrementally in subsequent work.
 
-## 3. Release priorities
-
-Use this order unless a task explicitly overrides it.
+The priorities below describe historical release gates and longer-term scope.
 
 ### P0 — release blockers and scientific correctness
 
@@ -98,6 +94,8 @@ Do not include these in the first stable release unless explicitly requested and
 - artificial common abstractions that hide scientifically important backend differences.
 
 ## 4. Architecture direction
+
+Preserve the object-oriented design and the existing public method naming, including `From_Input`, `Set_System` and `Run_Simulation`. New wrappers accept parameter dictionaries at public boundaries. Prefer frozen dataclasses for normalized inputs and results, and preserve the caller's dictionaries. Keep imports between wrappers independent. Use shared logging, specific exceptions and `core.execution.ProcessRunner` at operational boundaries.
 
 Keep the following responsibilities separate:
 
@@ -199,7 +197,7 @@ For high-risk changes:
 
 ## 6. Configuration and result models
 
-Prefer Pydantic models or focused dataclasses for new configuration and result objects.
+Use focused dataclasses for new configuration and result objects. The public API accepts parameter dictionaries.
 
 Every simulation configuration should make relevant values explicit:
 
@@ -284,18 +282,7 @@ Do not rely on `__del__` for critical cleanup. Prefer context managers and `try/
 
 Use `pytest`.
 
-Organize tests into:
-
-```text
-tests/
-├── unit/
-├── integration/
-├── regression/
-├── cli/
-├── smoke/
-├── fixtures/
-└── optional_backends/
-```
+Keep the numbered scripts under `Tests/pDynamoWrapper/`, `Tests/PackmolWrapper/` and `Tests/xTBWrapper/` as runnable workflows. The pytest suite in `Tests/automated/` contains unit, integration, regression, CLI and smoke tests and uses temporary working directories. Configure CI to run the quick backend-independent suite. Mark real-backend tests explicitly and provide reasons for optional skips.
 
 ### Unit tests
 
@@ -325,7 +312,7 @@ Cover interactions between:
 
 ### Regression tests
 
-Convert scientifically validated examples into regression cases. Prefer small systems and store only essential fixtures.
+Convert scientifically validated examples into regression cases. Prefer small systems and store only essential fixtures. Record configuration, backend revision, input hashes, units and tolerances for numerical references. Numerical candidates require the responsible researcher's approval before promotion to a baseline. Live comparisons with the backend API and structural assertions may run while approval is pending.
 
 Regression assertions may include:
 
@@ -395,7 +382,9 @@ Prioritize existing, scientifically validated workflows. Before refactoring a wo
 4. add a regression test;
 5. refactor incrementally.
 
-Keep compatibility with the modified pDynamo3 fork where required. Do not replace fork-specific behavior without inspecting the corresponding source changes.
+The complete installation uses the official pDynamo3 source by default. Support configured alternative installations, including the modified fork. Inspect fork-specific PDB and PySCF/Molden capabilities before making a compatibility decision. Preserve native logs, Molden and scientific formats used by existing parsers.
+
+During this cycle, leave sequential one-dimensional umbrella sampling to the researcher. Preserve the scientific logic in `UmbrellaSampling.py`, `PotentialOfMeanForce.py` and the related `Simulation.py` methods.
 
 ### GROMACS
 
@@ -450,7 +439,7 @@ Q-Force and specialized parameterization are future scope.
 
 ### xTB
 
-First-release calculations:
+During stabilization, verify only preparation, argument construction and version probing. Future scientific priorities:
 
 - single point;
 - geometry optimization;
@@ -460,9 +449,13 @@ The adapter should generate explicit commands/inputs, capture xTB version, parse
 
 Do not assume that every xTB feature is available in every installed version. Probe or validate capabilities.
 
+### Packmol
+
+Maintain generic packing constraints and the droplet, shell, direction and replacement recipes. Require explicit selection conventions and validate geometric output independently of process status. Preserve source structures, inputs, transformations and provenance across attempts.
+
 ### CP2K
 
-Initial scope:
+Future scope:
 
 - input generation;
 - single point;
