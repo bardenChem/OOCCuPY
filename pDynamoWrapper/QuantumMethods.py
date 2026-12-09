@@ -28,10 +28,8 @@ from pMolecule.QCModel         import *
 from pMolecule.NBModel import NBModelORCA
 
 
-from addOns.pySCF import NBModelPySCF , \
-                             QCModelPySCF
+from core.exceptions import BackendUnavailableError
 from .MopacQCMMinput import MopacQCMMinput
-import pyscf
 #==============================================================
 class QuantumMethods:
     """Interface for setting up quantum chemistry methods on molecular systems.
@@ -173,6 +171,15 @@ class QuantumMethods:
         Configures pySCF with specified functional, orbital basis, and
         DIIS acceleration. Enables both pure QC and QM/MM calculations.
         """
+        try:
+            from addOns.pySCF import NBModelPySCF, QCModelPySCF
+            import pyscf
+        except ImportError as exc:
+            raise BackendUnavailableError(f"PySCF add-on is unavailable: {exc}") from exc
+        if "molden_name" not in QCModelPySCF._CheckOptions.__code__.co_consts:
+            raise BackendUnavailableError(
+                "This PySCF workflow requires the modified pDynamo3 add-on with Molden support"
+            )
         print(self.pars["pySCF_method"])
         print("="*40)
         NBmodel = NBModelPySCF.WithDefaults( )            
