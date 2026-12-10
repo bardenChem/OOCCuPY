@@ -141,7 +141,6 @@ class QuantumMethods:
         """
         if   self.methodClass == "SMO":     self.Set_SMO_internal()
         elif self.methodClass == "pySCF":   self.Set_pySCF() 
-        elif self.methodClass == "abinitio":self.Set_Abinitio()
         elif self.methodClass == "ORCA":    self.Set_ORCA()
 
     #------------------------------------------------------
