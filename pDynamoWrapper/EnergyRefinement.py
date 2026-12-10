@@ -175,58 +175,7 @@ class EnergyRefinement:
                     self.energiesArray = pymp.shared.array( (self.xlen) , dtype='float')        
             else:
                 continue        
-    #====================================================
-    def RunInternalDFT(self,_functional,_basis,_NmaxThreads):
-        """Calculate energies using DFT with specified functional and basis set.
-        
-        Performs DFT calculations on all structures in ensemble using pDynamo's
-        DFT interface. Supports B3LYP, HF, and other functionals with various basis sets.
-        
-        Args:
-            _functional (str): DFT functional name ('hf', 'b3lyp', etc.).
-            _basis (str): Basis set identifier.
-            _NmaxThreads (int): Number of parallel threads.
-            
-        Sets:
-            SMOenergies[functional] (ndarray): DFT energies for all structures.
-        """
-        self.SMOenergies = {}        
-        self.methods.append(_functional)
-
-        converger      = DIISSCFConverger.WithOptions( densityTolerance = 1.0e-10, maximumIterations = 550 )
-        gridIntegrator = DFTGridIntegrator.WithOptions( accuracy = DFTGridAccuracy.Medium, inCore = True )
-        qcModel        = None
-        NBmodel        = self.molecule.nbModel
-
-        if _functional == "hf": 
-            qcModel = QCModelDFT.WithOptions(converger=converger,functional="hf", orbitalBasis=_basis)
-        else                  :
-            qcModel = QCModelDFT.WithOptions(converger=converger,functional=_functional,gridIntegrator=gridIntegrator, orbitalBasis=_basis)
-            
-        self.molecule.electronicState = ElectronicState.WithOptions(charge = self.charge)
-        self.molecule.DefineQCModel( qcModel, qcSelection=Selection(self.pureQCAtoms) )        
-        self.molecule.DefineNBModel( NBmodel )        
-        
-        #------------------------------------------------------------------------------
-        with pymp.Parallel(_NmaxThreads) as p:
-            for i in p.range( len(self.fileLists) ):                
-                self.molecule.coordinates3 = ImportCoordinates3( self.fileLists[i],log=None )
-                lsFrames= GetFrameIndex(self.fileLists[i][:-4])                        
-                if self.ylen > 0:
-                    self.energiesArray[ lsFrames[0], lsFrames[1] ] = self.molecule.Energy()
-                    self.indexArrayX[ lsFrames[0], lsFrames[1] ] = lsFrames[0]
-                    self.indexArrayY[ lsFrames[0], lsFrames[1] ] = lsFrames[1]
-                else:
-                    self.energiesArray[ lsFrames[0] ] = self.molecule.Energy()
-                    self.indexArrayX[ lsFrames[0] ] = lsFrames[0]    
-            #-----------------------------------------
-            if self.ylen > 0:
-                self.SMOenergies[ self.methods[0] ] = self.energiesArray
-                self.energiesArray = pymp.shared.array( (self.xlen,self.ylen), dtype='float')    
-            else:
-                self.SMOenergies[ self.methods[0] ] = self.energiesArray
-                self.energiesArray = pymp.shared.array( (self.xlen), dtype='float')
-
+    
     #====================================================
     def RunMopacSMO(self,_methods,_keyWords,_soft_path="/opt/mopac/bin/mopac"):
         """Calculate energies using external MOPAC quantum chemistry software.
@@ -295,50 +244,7 @@ class EnergyRefinement:
                 self.SMOenergies[smo] = self.energiesArray
                 self.energiesArray    = pymp.shared.array( (self.xlen) , dtype='float')    
             
-    #====================================================
-    def RunDFTB(self,_NmaxThreads):
-        '''
-        Perform energy refinement using the interface available on the pDynamo with the DFTB+ software, enabling QC(QM)/MM potential.
-        Parameters:
-            _NmaxThreads: Number of maximum threds to be used in the parallel section
-        '''
-        self.methods.append("DFTB")
-        for i in p.range(0, len(self.fileLists) ):                
-            fle2 = os.path.basename(self.fileLists[i][:-4])
-            _scratch = os.path.join(self.baseName, fle2)                
-            if not os.path.exists(_scratch):
-                os.makedirs(_scratch)
-                            
-            self.molecule.electronicState = ElectronicState.WithOptions(charge       = self.charge         , 
-                                                                          multiplicity = self.multiplicity )
-            #-------------------------------------------------------------
-            _QCmodel = QCModelDFTB.WithOptions( deleteJobFiles = False   ,
-                                                randomScratch  = True    ,
-                                                 scratch        = _scratch,
-                                                 skfPath        = skfPath ,
-                                                 useSCC         = True    )
-            #-------------------------------------------------------------
-            NBmodel = NBModelDFTB.WithDefaults()
-            self.molecule.DefineQCModel( _QCmodel, qcSelection=Selection(self.pureQCAtoms) )
-            self.cSystem.DefineNBModel( self.NBmodel ) # reseting the non-bonded model
-            #--------------------------------------------------------------------
-            self.molecule.qcModel.maximumSCCIterations=1200
-            energy = self.cSystem.Energy()            
-            self.molecule.coordinates3 = ImportCoordinates3( self.fileLists[i] )
-                
-            if self.ylen > 0:
-                self.energiesArray[ lsFrames[0], lsFrames[1] ] = self.molecule.Energy()                    
-                self.indexArrayX[ lsFrames[0], lsFrames[1] ]   = lsFrames[0]
-                self.indexArrayY[ lsFrames[0], lsFrames[1] ]   = lsFrames[1]
-                tmpText = "{}".format(self.energiesArray[ lsFrames[0], lsFrames[1] ])
-                tmpLog.write(tmpText)
-                tmpLog.close()
-            else:                    
-                self.energiesArray[ lsFrames[0] ] = self.molecule.Energy()
-                self.indexArrayX[ lsFrames[0] ]   = lsFrames[0]
-                tmpText = "{}".format(self.energiesArray[ lsFrames[1], lsFrames[0] ])
-                tmpLog.write(tmpText)
-                tmpLog.close()
+    
          
     #====================================================
     def SetRestart4Orca(self):

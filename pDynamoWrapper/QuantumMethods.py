@@ -198,33 +198,6 @@ class QuantumMethods:
             self.system.DefineQCModel( qcModel )
         self.qcModel = qcModel
 
-    #--------------------------------------------------------
-    def Set_Abinitio(self):
-        """Set up ab initio DFT quantum chemistry method.
-        
-        Configures density functional theory with specified functional,
-        orbital basis, and grid integrator for use in simulations.
-        """
-        NBmodel             = self.system.nbModel
-        self.system.nbModel = None
-
-        _gridIntegrator = DFTGridIntegrator.WithOptions(accuracy = DFTGridAccuracy.Medium,
-                                                            inCore   = True                  )
-
-        self.qcModel = QCModelDFT.WithOptions(converger        = self.converger           ,
-                                                  functional     = self.pars["functional"],
-                                                  orbitalBasis     = self.pars["basis"]       ,
-                                                  gridIntegrator = _gridIntegrator        ,
-                                                  fitBasis       = self.pars["fit_basis"] )
-
-        
-        if self.Hybrid: 
-            self.system.DefineQCModel( self.qcModel, qcSelection=self.selection )
-        else          : self.system.DefineQCModel( self.qcModel )        
-        
-        self.system.DefineNBModel( NBmodel, assignQCMMModels=self.Hybrid )
-
-
     #.................................................................................
     def Set_ORCA(self):
         """Set up ORCA external quantum chemistry interface.
