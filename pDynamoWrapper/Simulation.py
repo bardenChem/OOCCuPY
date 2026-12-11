@@ -197,7 +197,7 @@ class Simulation:
             KeyError: If 'simulation_type' not specified in parameters.
         """        
         #-------------------------------------------------------------------------------------------------------------------------
-        if      self.parameters["simulation_type"] == "Energy_Refinement":             self.EnergyRefine()        
+        if   self.parameters["simulation_type"] == "Energy_Refinement":             self.EnergyRefine()        
         elif self.parameters["simulation_type"] == "Geometry_Optimization":            self.GeometryOptimization()
         elif self.parameters["simulation_type"] == "Relaxed_Surface_Scan":             self.RelaxedSurfaceScan()
         elif self.parameters["simulation_type"] == "ScanRefinement":                self.ScanRefinement()
@@ -255,11 +255,9 @@ class Simulation:
                               _sample=_Sample)
         
         #------------------------------------------------------------------
-        if      self.parameters["Software"] == "pDynamo"   : ER.RunInternalSMO(self.parameters["methods_lists"],nmaxthreads)
-        elif self.parameters["Software"] == "pDynamoDFT": ER.RunInternalDFT(self.parameters["functional"],self.parameters["basis"],nmaxthreads)
-        elif self.parameters["Software"] == "DFTBplus"  : ER.RunDFTB()
+        if   self.parameters["Software"] == "pDynamo"   : ER.RunInternalSMO(self.parameters["methods_lists"],nmaxthreads)
         elif self.parameters["Software"] == "pySCF"     : ER.RunPySCF(self.parameters["functional"],self.parameters["basis"],_SCF_type=self.parameters["pySCF_method"])
-        elif self.parameters["Software"] == "ORCA"        : ER.RunORCA(self.parameters["orca_method"],self.parameters["basis"],nmaxthreads,_restart=self.restart)
+        elif self.parameters["Software"] == "ORCA"      : ER.RunORCA(self.parameters["orca_method"],self.parameters["basis"],nmaxthreads,_restart=self.restart)
         elif self.parameters["Software"] == "mopac" or self.parameters["Software"]=="MOPAC":
             _mopacKeyWords = ["AUX","LARGE"]
             path_mopac = "/opt/mopac/bin/mopac"
